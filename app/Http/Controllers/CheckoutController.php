@@ -1,0 +1,115 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Order;
+use App\Models\Product;
+use App\Services\CartService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+class CheckoutController extends Controller
+{
+    public function show(Request $request, CartService $cart)
+    {
+        if (count($cart->raw()) == 0) {
+            return redirect('/cart');
+        }
+
+        return view('checkout', [
+            'lines' => $cart->lines(),
+            'totals' => $cart->totals(),
+            'user' => $request->user(),
+        ]);
+    }
+
+    public function store(Request $request, CartService $cart)
+    {
+        if (count($cart->raw()) == 0) {
+            return redirect('/cart');
+        }
+
+        $data = $request->validate([
+            'name' => 'required|string|max:120',
+            'email' => 'required|email|max:255',
+            'phone' => ['required', 'regex:/^(\+?88)?01[3-9][0-9]{8}$/'],
+            'address' => 'required|string|max:255',
+            'city' => 'required|string|max:100',
+            'zone' => 'required|in:dhaka,outside',
+            'note' => 'nullable|string|max:500',
+            'payment_method' => 'required|in:cod',
+            'agree' => 'accepted',
+        ], [
+            'phone.regex' => 'Please enter a valid mobile number, like 01712345678',
+            'zone.required' => 'Please choose your delivery area',
+            'agree.accepted' => 'You need to agree to the terms to place the order',
+        ]);
+
+        try {
+            $order = DB::transaction(function () use ($data, $cart, $request) {
+                $subtotal = 0;
+                $rows = [];
+
+                foreach ($cart->raw() as $item) {
+                    // অন্য কেউ একই সময়ে কিনতে না পারে, তাই পণ্যটা লক করে নিচ্ছি
+                    $product = Product::lockForUpdate()->find($item['product_id']);
+
+                    if (!$product || !$product->is_active) {
+                        throw new \RuntimeException('One of the products in your cart is no longer available');
+                    }
+
+                    if ($product->stock < $item['qty']) {
+                        throw new \RuntimeException($product->name . ' has only ' . $product->stock . ' left in stock');
+                    }
+
+                    $lineTotal = $product->price * $item['qty'];
+                    $subtotal += $lineTotal;
+
+                    $rows[] = [
+                        'product_id' => $product->id,
+                        'product_name' => $product->name,
+                        'image' => $product->image,
+                        'price' => $product->price,
+                        'qty' => $item['qty'],
+                        'size' => $item['size'],
+                        'color' => $item['color'],
+                        'total' => $lineTotal,
+                    ];
+
+                    $product->decrement('stock', $item['qty']);
+                }
+
+                $shipping = $cart->shippingFor($data['zone'], $subtotal);
+                $tax = round($subtotal * config('shop.tax_rate') / 100, 2);
+
+                $order = Order::create([
+                    'order_number' => 'SM' . date('ymd') . '-' . strtoupper(Str::random(5)),
+                    'user_id' => $request->user()->id,
+                    'name' => $data['name'],
+                    'email' => $data['email'],
+                    'phone' => $data['phone'],
+                    'address' => $data['address'],
+                    'city' => $data['city'],
+                    'shipping_zone' => $data['zone'],
+                    'note' => $data['note'] ?? null,
+                    'subtotal' => $subtotal,
+                    'shipping' => $shipping,
+                    'tax' => $tax,
+                    'total' => $subtotal + $shipping + $tax,
+                    'payment_method' => $data['payment_method'],
+                ]);
+
+                $order->items()->createMany($rows);
+
+                return $order;
+            });
+        } catch (\RuntimeException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        $cart->clear();
+
+        return redirect('/orders/' . $order->order_number)->with('placed', true);
+    }
+}
