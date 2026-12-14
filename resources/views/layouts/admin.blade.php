@@ -77,6 +77,12 @@
                         class="{{ request()->is('admin/customers*') ? 'active' : '' }}">
                         <i class="bi bi-people me-2"></i>Customers
                     </a>
+
+                    <a href="{{ url('/admin/reviews') }}"
+                        class="{{ request()->is('admin/reviews*') ? 'active' : '' }}">
+                        <i class="bi bi-star me-2"></i>Reviews
+                    </a>
+
                     <a href="{{ url('/admin/messages') }}"
                         class="{{ request()->is('admin/messages*') ? 'active' : '' }}">
                         <i class="bi bi-envelope me-2"></i>Messages

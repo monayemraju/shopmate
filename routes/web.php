@@ -19,7 +19,10 @@ use App\Http\Controllers\Admin\BannerController as AdminBannerController;
 use App\Http\Controllers\Admin\CustomerController as AdminCustomerController;
 use App\Http\Controllers\Admin\SettingController as AdminSettingController;
 use App\Http\Controllers\Admin\MessageController as AdminMessageController;
+use App\Http\Controllers\Admin\ReviewController as AdminReviewController;
+
 use App\Http\Controllers\PageController;
+use App\Http\Controllers\ReviewController;
 
 use App\Http\Middleware\AdminOnly;
 use Illuminate\Support\Facades\Route;
@@ -61,6 +64,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/checkout', [CheckoutController::class, 'show'])->name('checkout');
     Route::post('/checkout', [CheckoutController::class, 'store']);
     Route::get('/orders/{number}', [OrderController::class, 'show'])->name('orders.show');
+    Route::post('/product/{slug}/review', [ReviewController::class, 'store']);
 });
 
 Route::middleware(['auth', AdminOnly::class])->prefix('admin')->group(function () {
@@ -100,6 +104,10 @@ Route::middleware(['auth', AdminOnly::class])->prefix('admin')->group(function (
     Route::get('/messages', [AdminMessageController::class, 'index']);
     Route::get('/messages/{id}', [AdminMessageController::class, 'show']);
     Route::post('/messages/{id}/delete', [AdminMessageController::class, 'destroy']);
+
+    Route::get('/reviews', [AdminReviewController::class, 'index']);
+    Route::post('/reviews/{id}/toggle', [AdminReviewController::class, 'toggle']);
+    Route::post('/reviews/{id}/delete', [AdminReviewController::class, 'destroy']);
 });
 
 Route::post('/product-images/{id}/delete', [AdminProductController::class, 'destroyImage']);

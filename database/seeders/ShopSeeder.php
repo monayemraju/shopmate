@@ -57,7 +57,6 @@ class ShopSeeder extends Seeder
                 'price' => $price,
                 'old_price' => $oldPrice,
                 'badge' => $badge,
-                'rating' => $rating,
                 'stock' => 20,
                 'image' => 'assets/img/' . $image,
                 'sizes' => $sizes,

@@ -2,11 +2,15 @@
 
 namespace App\Http\Controllers;
 
+
 use App\Models\Product;
+use App\Models\Review;
+
+use Illuminate\Support\Facades\Auth;
 
 class ProductController extends Controller
 {
-    public function show($slug)
+    public function show(string $slug)
     {
         $product = Product::with(['category', 'brand', 'images'])
             ->where('slug', $slug)
@@ -31,6 +35,25 @@ class ProductController extends Controller
             $related = $related->concat($more);
         }
 
-        return view('product', compact('product', 'related'));
+        $user = Auth::user();
+
+        $reviews = Review::with('user')
+            ->where('product_id', $product->id)
+            ->where('is_visible', true)
+            ->latest()
+            ->take(10)
+            ->get();
+
+        $myReview = $user
+            ? Review::where('product_id', $product->id)->where('user_id', $user->id)->first()
+            : null;
+
+        return view('product', [
+            'product' => $product,
+            'related' => $related,
+            'reviews' => $reviews,
+            'myReview' => $myReview,
+            'canReview' => $product->canBeReviewedBy($user),
+        ]);
     }
 }
