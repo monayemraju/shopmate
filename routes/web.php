@@ -9,12 +9,16 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\OrderController;
+
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\BrandController as AdminBrandController;
 use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\BannerController as AdminBannerController;
+use App\Http\Controllers\Admin\CustomerController as AdminCustomerController;
+use App\Http\Controllers\Admin\SettingController as AdminSettingController;
+
 use App\Http\Middleware\AdminOnly;
 use Illuminate\Support\Facades\Route;
 
@@ -82,6 +86,10 @@ Route::middleware(['auth', AdminOnly::class])->prefix('admin')->group(function (
     Route::get('/banners/{id}/edit', [AdminBannerController::class, 'edit']);
     Route::post('/banners/{id}', [AdminBannerController::class, 'update']);
     Route::post('/banners/{id}/delete', [AdminBannerController::class, 'destroy']);
+
+    Route::get('/customers', [AdminCustomerController::class, 'index']);
+    Route::get('/settings', [AdminSettingController::class, 'edit']);
+    Route::post('/settings', [AdminSettingController::class, 'update']);
 });
 
 Route::post('/product-images/{id}/delete', [AdminProductController::class, 'destroyImage']);

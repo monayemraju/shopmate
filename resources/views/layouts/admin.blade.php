@@ -52,6 +52,13 @@
             <i class="bi bi-images me-2"></i>Banners
         </a>
 
+        <a href="{{ url('/admin/customers') }}" class="{{ request()->is('admin/customers*') ? 'active' : '' }}">
+          <i class="bi bi-people me-2"></i>Customers
+        </a>
+        <a href="{{ url('/admin/settings') }}" class="{{ request()->is('admin/settings*') ? 'active' : '' }}">
+          <i class="bi bi-gear me-2"></i>Settings
+        </a>
+
         <hr class="border-secondary my-2">
 
         <a href="{{ url('/') }}" target="_blank"><i class="bi bi-box-arrow-up-right me-2"></i>View Site</a>

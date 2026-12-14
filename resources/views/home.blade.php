@@ -59,7 +59,8 @@
                         class="feature-box d-flex align-items-center gap-3 justify-content-center justify-content-md-start">
                         <i class="bi bi-truck"></i>
                         <div>
-                            <h6 class="mb-0 fw-bold">Free Shipping</h6><small class="text-muted">On orders over $99</small>
+                            <h6 class="mb-0 fw-bold">Free Shipping</h6><small class="text-muted">On orders over
+                                ৳{{ number_format(config('shop.free_shipping_over')) }}</small>
                         </div>
                     </div>
                 </div>

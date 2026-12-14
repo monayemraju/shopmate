@@ -24,7 +24,8 @@ class OrderController extends Controller
             $query->where(function ($sub) use ($q) {
                 $sub->where('order_number', 'like', '%' . $q . '%')
                     ->orWhere('name', 'like', '%' . $q . '%')
-                    ->orWhere('phone', 'like', '%' . $q . '%');
+                    ->orWhere('phone', 'like', '%' . $q . '%')
+                    ->orWhere('email', 'like', '%' . $q . '%');
             });
         }
 
