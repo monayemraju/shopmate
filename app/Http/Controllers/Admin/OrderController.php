@@ -7,6 +7,9 @@ use App\Models\Order;
 use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use App\Mail\OrderStatusChanged;
+use App\Support\Notify;
+use Illuminate\Support\Facades\Mail;
 
 class OrderController extends Controller
 {
@@ -42,7 +45,7 @@ class OrderController extends Controller
         return view('admin.orders.show', compact('order'));
     }
 
-    public function update(Request $request, $id)
+        public function update(Request $request, $id)
     {
         $order = Order::with('items')->findOrFail($id);
 
@@ -54,6 +57,8 @@ class OrderController extends Controller
         if ($order->status == 'cancelled') {
             return back()->with('error', 'A cancelled order cannot be changed');
         }
+
+        $oldStatus = $order->status;
 
         DB::transaction(function () use ($order, $data) {
             // বাতিল করলে পণ্যগুলো আবার স্টকে ফিরে যাবে
@@ -72,6 +77,12 @@ class OrderController extends Controller
 
             $order->update($data);
         });
+
+        // অবস্থা বদলালে কাস্টমারকে জানানো
+        if ($data['status'] != $oldStatus) {
+            $order->load('items');
+            Notify::send(fn () => Mail::to($order->email)->send(new OrderStatusChanged($order)));
+        }
 
         return back()->with('success', 'Order updated');
     }

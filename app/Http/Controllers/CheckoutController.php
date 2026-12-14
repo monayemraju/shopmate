@@ -8,6 +8,9 @@ use App\Services\CartService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use App\Mail\OrderPlaced;
+use App\Support\Notify;
+use Illuminate\Support\Facades\Mail;
 
 class CheckoutController extends Controller
 {
@@ -109,6 +112,24 @@ class CheckoutController extends Controller
         }
 
         $cart->clear();
+
+                $order->load('items');
+
+        // কাস্টমারকে নিশ্চিতকরণ
+        Notify::send(fn () => Mail::to($order->email)->send(new OrderPlaced($order)));
+
+        // দোকানের মালিককে নতুন অর্ডারের খবর
+        if (config('shop.email')) {
+            Notify::send(function () use ($order) {
+                $text = 'New order ' . $order->order_number . ' from ' . $order->name . ' (' . $order->phone . ").\n"
+                    . 'Total: ' . number_format($order->total) . " Taka\n\n"
+                    . 'Open it: ' . url('/admin/orders/' . $order->id);
+
+                Mail::raw($text, function ($message) use ($order) {
+                    $message->to(config('shop.email'))->subject('New order ' . $order->order_number);
+                });
+            });
+        }
 
         return redirect('/orders/' . $order->order_number)->with('placed', true);
     }
