@@ -129,6 +129,12 @@
             <span class="text-muted">Subtotal</span>
             <span>৳{{ number_format($order->subtotal) }}</span>
           </li>
+                      @if ($order->discount > 0)
+              <li class="list-group-item d-flex justify-content-between px-0 text-success">
+                <span>Discount ({{ $order->coupon_code }})</span>
+                <span>-৳{{ number_format($order->discount) }}</span>
+              </li>
+            @endif
           <li class="list-group-item d-flex justify-content-between px-0">
             <span class="text-muted">Shipping</span>
             <span>{{ $order->shipping == 0 ? 'Free' : '৳' . number_format($order->shipping) }}</span>

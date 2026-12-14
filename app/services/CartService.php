@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Models\Coupon;
 use App\Models\Product;
+use Illuminate\Support\Facades\Auth;
 
 class CartService
 {
@@ -55,7 +57,7 @@ class CartService
 
     public function clear(): void
     {
-        session()->forget('cart');
+        session()->forget(['cart', 'coupon']);
     }
 
     public function count(): int
@@ -90,7 +92,14 @@ class CartService
         return $lines;
     }
 
-       public function shippingFor(?string $zone, float $subtotal): float
+    public function appliedCoupon(): ?Coupon
+    {
+        $code = session('coupon');
+
+        return $code ? Coupon::where('code', $code)->first() : null;
+    }
+
+    public function shippingFor(?string $zone, float $subtotal): float
     {
         if ($zone === null || $subtotal == 0 || $subtotal >= config('shop.free_shipping_over')) {
             return 0;
@@ -102,14 +111,31 @@ class CartService
     public function totals(?string $zone = null): array
     {
         $subtotal = array_sum(array_column($this->lines(), 'total'));
-        $shipping = $this->shippingFor($zone, $subtotal);
-        $tax = round($subtotal * config('shop.tax_rate') / 100, 2);
+
+        $discount = 0;
+        $couponError = null;
+        $coupon = $this->appliedCoupon();
+
+        if ($coupon) {
+            $couponError = $coupon->check($subtotal, Auth::user());
+
+            if ($couponError === null) {
+                $discount = $coupon->discountFor($subtotal);
+            }
+        }
+
+        $afterDiscount = $subtotal - $discount;
+        $shipping = $this->shippingFor($zone, $afterDiscount);
+        $tax = round($afterDiscount * config('shop.tax_rate') / 100, 2);
 
         return [
             'subtotal' => $subtotal,
+            'discount' => $discount,
+            'coupon' => $coupon ? $coupon->code : null,
+            'coupon_error' => $couponError,
             'shipping' => $shipping,
             'tax' => $tax,
-            'total' => $subtotal + $shipping + $tax,
+            'total' => $afterDiscount + $shipping + $tax,
         ];
     }
 }

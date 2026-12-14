@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Product;
 use App\Services\CartService;
 use Illuminate\Http\Request;
+use App\Models\Coupon;
 
 class CartController extends Controller
 {
@@ -56,5 +57,34 @@ class CartController extends Controller
         $cart->clear();
 
         return redirect('/cart');
+    }
+
+        public function applyCoupon(Request $request, CartService $cart)
+    {
+        $request->validate(['code' => 'required|string|max:50']);
+
+        $coupon = Coupon::where('code', strtoupper(trim($request->code)))->first();
+
+        if (!$coupon) {
+            return back()->with('error', 'This coupon code is not valid');
+        }
+
+        $subtotal = array_sum(array_column($cart->lines(), 'total'));
+        $error = $coupon->check($subtotal, $request->user());
+
+        if ($error) {
+            return back()->with('error', $error);
+        }
+
+        session(['coupon' => $coupon->code]);
+
+        return back()->with('success', 'Coupon applied');
+    }
+
+    public function removeCoupon()
+    {
+        session()->forget('coupon');
+
+        return back();
     }
 }

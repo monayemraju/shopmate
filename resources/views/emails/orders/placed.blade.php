@@ -12,6 +12,9 @@ Hi {{ $order->name }}, we have received your order **{{ $order->order_number }}*
 </x-mail::table>
 
 - Subtotal: ৳{{ number_format($order->subtotal) }}
+@if ($order->discount > 0)
+- Discount ({{ $order->coupon_code }}): -৳{{ number_format($order->discount) }}
+@endif
 - Delivery: {{ $order->shipping == 0 ? 'Free' : '৳' . number_format($order->shipping) }}
 @if ($order->tax > 0)
 - Tax: ৳{{ number_format($order->tax) }}

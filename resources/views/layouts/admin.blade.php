@@ -73,6 +73,11 @@
                         <i class="bi bi-images me-2"></i>Banners
                     </a>
 
+                    <a href="{{ url('/admin/coupons') }}"
+                        class="{{ request()->is('admin/coupons*') ? 'active' : '' }}">
+                        <i class="bi bi-ticket-perforated me-2"></i>Coupons
+                    </a>
+
                     <a href="{{ url('/admin/customers') }}"
                         class="{{ request()->is('admin/customers*') ? 'active' : '' }}">
                         <i class="bi bi-people me-2"></i>Customers

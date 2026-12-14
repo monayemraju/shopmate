@@ -158,6 +158,12 @@
               <span class="text-muted">Subtotal</span>
               <span>৳{{ number_format($totals['subtotal']) }}</span>
             </li>
+                        @if ($totals['discount'] > 0)
+              <li class="list-group-item d-flex justify-content-between px-0 text-success">
+                <span>Discount ({{ $totals['coupon'] }})</span>
+                <span>-৳{{ number_format($totals['discount']) }}</span>
+              </li>
+            @endif
             <li class="list-group-item d-flex justify-content-between px-0">
               <span class="text-muted">Shipping</span>
               <span id="sumShipping">-</span>
@@ -199,7 +205,7 @@
 
 @push('scripts')
 <script>
-  var subtotal = {{ $totals['subtotal'] }};
+  var subtotal = {{ $totals['subtotal'] - $totals['discount'] }};
   var tax = {{ $totals['tax'] }};
   var freeOver = {{ config('shop.free_shipping_over') }};
   var charges = {

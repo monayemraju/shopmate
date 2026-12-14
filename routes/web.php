@@ -20,6 +20,7 @@ use App\Http\Controllers\Admin\CustomerController as AdminCustomerController;
 use App\Http\Controllers\Admin\SettingController as AdminSettingController;
 use App\Http\Controllers\Admin\MessageController as AdminMessageController;
 use App\Http\Controllers\Admin\ReviewController as AdminReviewController;
+use App\Http\Controllers\Admin\CouponController as AdminCouponController;
 
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\ReviewController;
@@ -40,6 +41,8 @@ Route::post('/cart/add', [CartController::class, 'add']);
 Route::post('/cart/update', [CartController::class, 'update']);
 Route::post('/cart/remove', [CartController::class, 'remove']);
 Route::post('/cart/clear', [CartController::class, 'clear']);
+Route::post('/cart/coupon', [CartController::class, 'applyCoupon'])->middleware('throttle:10,1');
+Route::post('/cart/coupon/remove', [CartController::class, 'removeCoupon']);
 
 Route::get('/wishlist', [WishlistController::class, 'index'])->name('wishlist');
 Route::post('/wishlist/toggle', [WishlistController::class, 'toggle']);
@@ -113,6 +116,13 @@ Route::middleware(['auth', AdminOnly::class])->prefix('admin')->group(function (
     Route::get('/reviews', [AdminReviewController::class, 'index']);
     Route::post('/reviews/{id}/toggle', [AdminReviewController::class, 'toggle']);
     Route::post('/reviews/{id}/delete', [AdminReviewController::class, 'destroy']);
+
+    Route::get('/coupons', [AdminCouponController::class, 'index']);
+    Route::get('/coupons/create', [AdminCouponController::class, 'create']);
+    Route::post('/coupons', [AdminCouponController::class, 'store']);
+    Route::get('/coupons/{id}/edit', [AdminCouponController::class, 'edit']);
+    Route::post('/coupons/{id}', [AdminCouponController::class, 'update']);
+    Route::post('/coupons/{id}/delete', [AdminCouponController::class, 'destroy']);
 });
 
 Route::post('/product-images/{id}/delete', [AdminProductController::class, 'destroyImage']);

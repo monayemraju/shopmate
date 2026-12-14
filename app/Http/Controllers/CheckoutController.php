@@ -2,15 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\OrderPlaced;
+use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Product;
 use App\Services\CartService;
+use App\Support\Notify;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
-use App\Mail\OrderPlaced;
-use App\Support\Notify;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 
 class CheckoutController extends Controller
 {
@@ -83,8 +84,28 @@ class CheckoutController extends Controller
                     $product->decrement('stock', $item['qty']);
                 }
 
-                $shipping = $cart->shippingFor($data['zone'], $subtotal);
-                $tax = round($subtotal * config('shop.tax_rate') / 100, 2);
+                // কুপন থাকলে আবার যাচাই করি
+                $discount = 0;
+                $couponCode = null;
+                $code = session('coupon');
+
+                if ($code) {
+                    $coupon = Coupon::where('code', $code)->lockForUpdate()->first();
+                    $error = $coupon ? $coupon->check($subtotal, $request->user()) : 'This coupon is not valid anymore';
+
+                    if ($error) {
+                        session()->forget('coupon');
+                        throw new \RuntimeException($error . '. The coupon was removed, please check your total and place the order again.');
+                    }
+
+                    $discount = $coupon->discountFor($subtotal);
+                    $couponCode = $coupon->code;
+                    $coupon->increment('used_count');
+                }
+
+                $afterDiscount = $subtotal - $discount;
+                $shipping = $cart->shippingFor($data['zone'], $afterDiscount);
+                $tax = round($afterDiscount * config('shop.tax_rate') / 100, 2);
 
                 $order = Order::create([
                     'order_number' => 'SM' . date('ymd') . '-' . strtoupper(Str::random(5)),
@@ -97,9 +118,11 @@ class CheckoutController extends Controller
                     'shipping_zone' => $data['zone'],
                     'note' => $data['note'] ?? null,
                     'subtotal' => $subtotal,
+                    'discount' => $discount,
+                    'coupon_code' => $couponCode,
                     'shipping' => $shipping,
                     'tax' => $tax,
-                    'total' => $subtotal + $shipping + $tax,
+                    'total' => $afterDiscount + $shipping + $tax,
                     'payment_method' => $data['payment_method'],
                 ]);
 
@@ -113,7 +136,7 @@ class CheckoutController extends Controller
 
         $cart->clear();
 
-                $order->load('items');
+        $order->load('items');
 
         // কাস্টমারকে নিশ্চিতকরণ
         Notify::send(fn () => Mail::to($order->email)->send(new OrderPlaced($order)));

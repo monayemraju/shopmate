@@ -5,10 +5,11 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Product;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use App\Mail\OrderStatusChanged;
 use App\Support\Notify;
+use App\Models\Coupon;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 
 class OrderController extends Controller
@@ -62,11 +63,18 @@ class OrderController extends Controller
 
         DB::transaction(function () use ($order, $data) {
             // বাতিল করলে পণ্যগুলো আবার স্টকে ফিরে যাবে
-            if ($data['status'] == 'cancelled') {
+                        if ($data['status'] == 'cancelled') {
                 foreach ($order->items as $item) {
                     if ($item->product_id) {
                         Product::where('id', $item->product_id)->increment('stock', $item->qty);
                     }
+                }
+
+                // কুপন ব্যবহার করা থাকলে সেই ব্যবহার ফিরিয়ে দেওয়া
+                if ($order->coupon_code) {
+                    Coupon::where('code', $order->coupon_code)
+                        ->where('used_count', '>', 0)
+                        ->decrement('used_count');
                 }
             }
 
