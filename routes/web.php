@@ -18,12 +18,17 @@ use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\BannerController as AdminBannerController;
 use App\Http\Controllers\Admin\CustomerController as AdminCustomerController;
 use App\Http\Controllers\Admin\SettingController as AdminSettingController;
+use App\Http\Controllers\Admin\MessageController as AdminMessageController;
+use App\Http\Controllers\PageController;
 
 use App\Http\Middleware\AdminOnly;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/shop', [ShopController::class, 'index'])->name('shop');
+Route::get('/about', [PageController::class, 'about'])->name('about');
+Route::get('/contact', [PageController::class, 'contact'])->name('contact');
+Route::post('/contact', [PageController::class, 'send'])->middleware('throttle:5,1');
 Route::get('/product/{slug}', [ProductController::class, 'show'])->name('product.show');
 
 Route::get('/cart', [CartController::class, 'index'])->name('cart');
@@ -63,7 +68,8 @@ Route::middleware(['auth', AdminOnly::class])->prefix('admin')->group(function (
     Route::get('/orders', [AdminOrderController::class, 'index'])->name('admin.orders');
     Route::get('/orders/{id}', [AdminOrderController::class, 'show'])->name('admin.orders.show');
     Route::post('/orders/{id}', [AdminOrderController::class, 'update'])->name('admin.orders.update');
-        Route::get('/products', [AdminProductController::class, 'index']);
+    Route::get('/products', [AdminProductController::class, 'index']);
+
     Route::get('/products/create', [AdminProductController::class, 'create']);
     Route::post('/products', [AdminProductController::class, 'store']);
     Route::get('/products/{id}/edit', [AdminProductController::class, 'edit']);
@@ -90,8 +96,17 @@ Route::middleware(['auth', AdminOnly::class])->prefix('admin')->group(function (
     Route::get('/customers', [AdminCustomerController::class, 'index']);
     Route::get('/settings', [AdminSettingController::class, 'edit']);
     Route::post('/settings', [AdminSettingController::class, 'update']);
+
+    Route::get('/messages', [AdminMessageController::class, 'index']);
+    Route::get('/messages/{id}', [AdminMessageController::class, 'show']);
+    Route::post('/messages/{id}/delete', [AdminMessageController::class, 'destroy']);
 });
 
 Route::post('/product-images/{id}/delete', [AdminProductController::class, 'destroyImage']);
 
+
+// কোনো ঠিকানা না মিললে 404 দেখাবে (এতে লগইন অবস্থাও ঠিকমতো বোঝা যায়)
+Route::fallback(function () {
+    abort(404);
+});
 

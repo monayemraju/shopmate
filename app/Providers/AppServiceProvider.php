@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\Category;
 use App\Models\Setting;
 use App\Services\CartService;
+use App\Models\ContactMessage;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
@@ -37,6 +38,11 @@ class AppServiceProvider extends ServiceProvider
         // পণ্যের কার্ডে হার্ট ভরা থাকবে কি না
         View::composer('partials.product-card', function ($view) {
             $view->with('wishIds', session('wishlist', []));
+        });
+
+                // অ্যাডমিনের মেনুতে না-পড়া মেসেজের সংখ্যা
+        View::composer('layouts.admin', function ($view) {
+            $view->with('unreadMessages', ContactMessage::where('is_read', false)->count());
         });
     }
 }

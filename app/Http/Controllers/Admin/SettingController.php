@@ -19,6 +19,8 @@ class SettingController extends Controller
             'phone' => 'nullable|string|max:30',
             'email' => 'nullable|email|max:100',
             'address' => 'nullable|string|max:255',
+            'hours' => 'nullable|string|max:100',
+            'about' => 'nullable|string|max:3000',
             'shipping_dhaka' => 'required|numeric|min:0',
             'shipping_outside' => 'required|numeric|min:0',
             'free_shipping_over' => 'required|numeric|min:0',

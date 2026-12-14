@@ -36,10 +36,17 @@
                  value="{{ old('email', config('shop.email')) }}">
         </div>
 
-        <div>
+        <div class="mb-3">
           <label class="form-label">Address</label>
           <input type="text" name="address" class="form-control"
                  value="{{ old('address', config('shop.address')) }}">
+        </div>
+
+        <div>
+          <label class="form-label">Open Hours</label>
+          <input type="text" name="hours" class="form-control" placeholder="Sat - Thu, 10am - 8pm"
+                 value="{{ old('hours', config('shop.hours')) }}">
+          <div class="form-text">Shown on the contact page. Leave empty to hide.</div>
         </div>
       </div>
     </div>
@@ -75,6 +82,16 @@
                  value="{{ old('tax_rate', config('shop.tax_rate')) }}" required>
           <div class="form-text">0 means no tax line is shown. If your prices already include VAT, keep this 0.</div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <h6 class="fw-bold mb-3">About Page Text</h6>
+        <textarea name="about" rows="6" class="form-control">{{ old('about', config('shop.about')) }}</textarea>
+        <div class="form-text">Tell customers about your shop. Press Enter for a new line.</div>
       </div>
     </div>
   </div>
