@@ -8,7 +8,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Services\CartService;
 use App\Support\Notify;
-use App\Services\SslCommerz;
+use App\Services\AamarPay;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -26,11 +26,11 @@ class CheckoutController extends Controller
             'lines' => $cart->lines(),
             'totals' => $cart->totals(),
             'user' => $request->user(),
-            'onlineEnabled' => filled(config('services.sslcommerz.store_id')),
+            'onlineEnabled' => filled(config('services.aamarpay.store_id')),
         ]);
     }
 
-    public function store(Request $request, CartService $cart, SslCommerz $ssl)
+    public function store(Request $request, CartService $cart, AamarPay $ssl)
     {
         if (count($cart->raw()) == 0) {
             return redirect('/cart');
@@ -52,7 +52,7 @@ class CheckoutController extends Controller
             'agree.accepted' => 'You need to agree to the terms to place the order',
         ]);
 
-        if ($data['payment_method'] == 'online' && !filled(config('services.sslcommerz.store_id'))) {
+        if ($data['payment_method'] == 'online' && !filled(config('services.aamarpay.store_id'))) {
             return back()->withInput()->with('error', 'Online payment is not available right now');
         }
 

@@ -35,10 +35,9 @@ return [
         ],
     ],
 
-        'sslcommerz' => [
-        'store_id' => env('SSLCOMMERZ_STORE_ID'),
-        'store_password' => env('SSLCOMMERZ_STORE_PASSWORD'),
-        'sandbox' => env('SSLCOMMERZ_SANDBOX', true),
+    'aamarpay' => [
+        'store_id' => env('AAMARPAY_STORE_ID'),
+        'signature_key' => env('AAMARPAY_SIGNATURE_KEY'),
+        'sandbox' => env('AAMARPAY_SANDBOX', true),
     ],
-
 ];

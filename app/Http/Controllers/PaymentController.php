@@ -3,13 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
-use App\Services\SslCommerz;
+use App\Services\AamarPay;
 use Illuminate\Http\Request;
 
 class PaymentController extends Controller
 {
     // কাস্টমার অর্ডারের পেজে "Pay Now" চাপলে
-    public function start(Request $request, $number, SslCommerz $ssl)
+    public function start(Request $request, $number, AamarPay $gateway)
     {
         $order = Order::where('order_number', $number)
             ->where('user_id', $request->user()->id)
@@ -19,7 +19,7 @@ class PaymentController extends Controller
             return redirect('/orders/' . $order->order_number);
         }
 
-        $url = $ssl->createSession($order);
+        $url = $gateway->createSession($order);
 
         if (!$url) {
             return redirect('/orders/' . $order->order_number)
@@ -29,8 +29,8 @@ class PaymentController extends Controller
         return redirect()->away($url);
     }
 
-    // গেটওয়ে পেমেন্টের পর কাস্টমারকে এখানে পাঠায়
-    public function success(Request $request, SslCommerz $ssl)
+    // পেমেন্টের পর গেটওয়ে কাস্টমারকে এখানে পাঠায়
+    public function success(Request $request, AamarPay $gateway)
     {
         $order = $this->findOrder($request);
 
@@ -42,24 +42,32 @@ class PaymentController extends Controller
             return $this->back($order, 'paid');
         }
 
-        $result = $request->filled('val_id') ? $ssl->validate($request->input('val_id')) : null;
+        // ফেরত আসা তথ্য বিশ্বাস করি না, নিজের ডাটাবেসের আইডি দিয়ে গেটওয়ের সার্ভারকে জিজ্ঞেস করি
+        $result = $gateway->verify($order->transaction_id);
 
-        // গেটওয়েকে জিজ্ঞেস করতে না পারলে এখনই "ব্যর্থ" বলব না
         if ($result === null) {
             return $this->back($order, 'unconfirmed');
         }
 
-        // ফেরত আসা তথ্যে নয়, গেটওয়ের নিজের উত্তরে আর আমাদের ডাটাবেসের তথ্যে মিল আছে কি না দেখি
-        $ok = in_array($result['status'] ?? '', ['VALID', 'VALIDATED'])
-            && ($result['tran_id'] ?? '') == $order->transaction_id
-            && ($result['currency_type'] ?? '') == 'BDT'
-            && abs((float) ($result['currency_amount'] ?? 0) - (float) $order->total) < 0.01;
+        $status = $result['pay_status'] ?? '';
 
-        if (!$ok) {
-            $order->payment_status = 'failed';
-            $order->save();
+        if ($status != 'Successful') {
+            if ($status == 'Failed') {
+                $order->payment_status = 'failed';
+                $order->save();
 
-            return $this->back($order, 'failed');
+                return $this->back($order, 'failed');
+            }
+
+            return $this->back($order, 'unconfirmed');
+        }
+
+        // লেনদেনের আইডি আর টাকার অঙ্ক আমাদের অর্ডারের সঙ্গে মিলতে হবে
+        $sameTransaction = ($result['mer_txnid'] ?? '') == $order->transaction_id;
+        $paidAmount = (float) ($result['amount_bdt'] ?? $result['amount'] ?? 0);
+
+        if (!$sameTransaction || abs($paidAmount - (float) $order->total) >= 0.01) {
+            return $this->back($order, 'unconfirmed');
         }
 
         $order->payment_status = 'paid';
@@ -98,7 +106,7 @@ class PaymentController extends Controller
 
     private function findOrder(Request $request): ?Order
     {
-        $tranId = $request->input('tran_id');
+        $tranId = $request->input('mer_txnid', $request->input('tran_id'));
 
         return $tranId ? Order::where('transaction_id', $tranId)->first() : null;
     }
