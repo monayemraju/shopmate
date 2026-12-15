@@ -26,6 +26,11 @@ use App\Http\Controllers\PageController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\PasswordResetController;
 
+use App\Http\Controllers\PaymentController;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Session\Middleware\StartSession;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
+
 use App\Http\Middleware\AdminOnly;
 use Illuminate\Support\Facades\Route;
 
@@ -72,6 +77,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/checkout', [CheckoutController::class, 'show'])->name('checkout');
     Route::post('/checkout', [CheckoutController::class, 'store']);
     Route::get('/orders/{number}', [OrderController::class, 'show'])->name('orders.show');
+    Route::post('/orders/{number}/pay', [PaymentController::class, 'start']);
     Route::post('/product/{slug}/review', [ReviewController::class, 'store']);
 });
 
@@ -127,6 +133,14 @@ Route::middleware(['auth', AdminOnly::class])->prefix('admin')->group(function (
 
 Route::post('/product-images/{id}/delete', [AdminProductController::class, 'destroyImage']);
 
+// গেটওয়ে কাস্টমারকে এই তিন ঠিকানায় ফেরত পাঠায়। এখানে সেশন আর CSRF চেক বন্ধ রাখি,
+// কারণ এটা অন্য সাইট থেকে আসে, আর সেশন চালু থাকলে কাস্টমারের লগইনের কুকি বদলে যেত।
+Route::withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, ValidateCsrfToken::class])
+    ->group(function () {
+        Route::post('/payment/success', [PaymentController::class, 'success']);
+        Route::post('/payment/fail', [PaymentController::class, 'fail']);
+        Route::post('/payment/cancel', [PaymentController::class, 'cancel']);
+    });
 
 // কোনো ঠিকানা না মিললে 404 দেখাবে (এতে লগইন অবস্থাও ঠিকমতো বোঝা যায়)
 Route::fallback(function () {

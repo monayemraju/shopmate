@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Services\CartService;
 use App\Support\Notify;
+use App\Services\SslCommerz;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -25,10 +26,11 @@ class CheckoutController extends Controller
             'lines' => $cart->lines(),
             'totals' => $cart->totals(),
             'user' => $request->user(),
+            'onlineEnabled' => filled(config('services.sslcommerz.store_id')),
         ]);
     }
 
-    public function store(Request $request, CartService $cart)
+    public function store(Request $request, CartService $cart, SslCommerz $ssl)
     {
         if (count($cart->raw()) == 0) {
             return redirect('/cart');
@@ -42,13 +44,17 @@ class CheckoutController extends Controller
             'city' => 'required|string|max:100',
             'zone' => 'required|in:dhaka,outside',
             'note' => 'nullable|string|max:500',
-            'payment_method' => 'required|in:cod',
+            'payment_method' => 'required|in:cod,online',
             'agree' => 'accepted',
         ], [
             'phone.regex' => 'Please enter a valid mobile number, like 01712345678',
             'zone.required' => 'Please choose your delivery area',
             'agree.accepted' => 'You need to agree to the terms to place the order',
         ]);
+
+        if ($data['payment_method'] == 'online' && !filled(config('services.sslcommerz.store_id'))) {
+            return back()->withInput()->with('error', 'Online payment is not available right now');
+        }
 
         try {
             $order = DB::transaction(function () use ($data, $cart, $request) {
@@ -152,6 +158,30 @@ class CheckoutController extends Controller
                     $message->to(config('shop.email'))->subject('New order ' . $order->order_number);
                 });
             });
+        }
+
+                // অনলাইন পেমেন্ট হলে এখন গেটওয়ের পেজে পাঠাই
+        if ($order->payment_method == 'online') {
+            $url = $ssl->createSession($order);
+
+            if ($url) {
+                return redirect()->away($url);
+            }
+
+            return redirect('/orders/' . $order->order_number)
+                ->with('error', 'Your order is saved, but we could not start the payment. Please press "Pay Now" to try again.');
+        }
+
+                // অনলাইন পেমেন্ট হলে এখন গেটওয়ের পেজে পাঠাই
+        if ($order->payment_method == 'online') {
+            $url = $ssl->createSession($order);
+
+            if ($url) {
+                return redirect()->away($url);
+            }
+
+            return redirect('/orders/' . $order->order_number)
+                ->with('error', 'Your order is saved, but we could not start the payment. Please press "Pay Now" to try again.');
         }
 
         return redirect('/orders/' . $order->order_number)->with('placed', true);

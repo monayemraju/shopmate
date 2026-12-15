@@ -124,6 +124,13 @@
           <span>{{ $order->paymentLabel() }}</span>
         </div>
 
+                @if ($order->transaction_id)
+          <div class="d-flex justify-content-between small mb-3">
+            <span class="text-muted">Transaction ID</span>
+            <span class="text-break text-end">{{ $order->transaction_id }}</span>
+          </div>
+        @endif
+
         <ul class="list-group list-group-flush border-top pt-2">
           <li class="list-group-item d-flex justify-content-between px-0">
             <span class="text-muted">Subtotal</span>
