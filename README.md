@@ -1,58 +1,107 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# ShopMate: E-commerce Web Application
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A full-featured online shop built with **Laravel** and **MySQL**. It has a customer storefront and an admin panel.
 
-## About Laravel
+> This is a learning project. All products, users and orders are demo data.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+![Home page](docs/screenshots/home.png)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Features
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+**Storefront**
+- Product catalog with search, category/brand/price filters, sorting and pagination
+- Product page with image gallery, size and color options, stock status
+- Session-based shopping cart and wishlist (no page reload, using the fetch API)
+- Coupon codes (percent or fixed, minimum order, usage limits, expiry dates)
+- Checkout with cash on delivery and delivery charge by area (inside/outside Dhaka)
+- User registration, login, password reset, profile and order history
+- Verified-buyer reviews and ratings (only customers with a delivered order can review)
+- Contact form
 
-## Learning Laravel
+**Admin panel**
+- Dashboard with sales, orders and low stock products
+- Order management: status updates, stock is restored when an order is cancelled
+- Products (with multiple images), categories, brands, home banners, coupons
+- Customers, contact messages, review moderation, shop settings (delivery charges, contact info)
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+**Emails** (order confirmation, order status updates, new order and message alerts) are sent with Laravel Mailables. By default they are written to `storage/logs/laravel.log`.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## Tech stack
 
-## Agentic Development
+- PHP 8.3, Laravel <version from php artisan --version>, MySQL
+- Blade templates, Bootstrap 5, vanilla JavaScript
+- PHPUnit tests
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Screenshots
+
+| Shop | Product |
+|---|---|
+| ![Shop](docs/screenshots/shop.png) | ![Product](docs/screenshots/product.png) |
+
+| Cart | Checkout |
+|---|---|
+| ![Cart](docs/screenshots/cart.png) | ![Checkout](docs/screenshots/checkout.png) |
+
+| Admin dashboard | Admin orders |
+|---|---|
+| ![Dashboard](docs/screenshots/admin-dashboard.png) | ![Orders](docs/screenshots/admin-orders.png) |
+
+## Getting started
+
+Requirements: PHP 8.3, Composer, MySQL.
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+git clone https://github.com/<your-username>/shopmate.git
+cd shopmate
+composer install
+cp .env.example .env
+php artisan key:generate
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Create an empty MySQL database named `shopmate`, check the `DB_` values in `.env`, then run:
 
-## Contributing
+```bash
+php artisan migrate --seed
+php artisan serve
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Open http://127.0.0.1:8000
 
-## Code of Conduct
+**Demo accounts** (created by the seeder, not created in production)
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+| Role | Email | Password |
+|---|---|---|
+| Admin | admin@example.com | password |
+| Customer | customer@example.com | password |
 
-## Security Vulnerabilities
+Admin panel: http://127.0.0.1:8000/admin
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+**Run the tests**
 
-## License
+```bash
+php artisan test
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+The tests use an in-memory SQLite database, so they never touch your real data. The `pdo_sqlite` PHP extension must be enabled.
+
+## Some design decisions
+
+- **Prices always come from the database**, never from the browser, so a customer can not change a price.
+- **Checkout runs in a database transaction** and locks the product rows (`lockForUpdate`), so two customers can not buy the last item at the same time.
+- **Order items keep a copy of the product name and price**, so old orders stay correct even if the product changes later.
+- **Order pages check the owner** and admin pages use a middleware, so users can not open other people's orders or the admin area.
+- **Image uploads** are limited to JPG, PNG and WebP (no SVG), checked by real file type, and saved with random names.
+- Login, contact form and coupon routes are rate limited.
+
+## Known limitations
+
+<- Online payment code exists for the aamarPay sandbox, but the full payment flow was not verified end to end. Only cash on delivery is tested.
+- Cart and wishlist are stored in the session, not tied to a user account.
+- The site is in English only.>
+
+## What I would add next
+
+- Webhook (IPN) handling for online payments, and automatic cancelling of unpaid online orders
+- Saving the wishlist to the database for logged-in users
+- Bangla language support
