@@ -8,6 +8,13 @@ class Coupon extends Model
 {
     protected $guarded = [];
 
+    protected $attributes = [
+        'min_order' => 0,
+        'used_count' => 0,
+        'once_per_user' => true,
+        'is_active' => true,
+    ];
+
     protected $casts = [
         'starts_at' => 'date',
         'expires_at' => 'date',

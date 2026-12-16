@@ -25,14 +25,14 @@ use App\Http\Controllers\Admin\CouponController as AdminCouponController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\PasswordResetController;
-
 use App\Http\Controllers\PaymentController;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
-use Illuminate\Session\Middleware\StartSession;
-use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 use App\Http\Middleware\AdminOnly;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/shop', [ShopController::class, 'index'])->name('shop');
@@ -53,7 +53,6 @@ Route::get('/wishlist', [WishlistController::class, 'index'])->name('wishlist');
 Route::post('/wishlist/toggle', [WishlistController::class, 'toggle']);
 Route::post('/wishlist/clear', [WishlistController::class, 'clear']);
 
-
 Route::middleware('guest')->group(function () {
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/register', [AuthController::class, 'register']);
@@ -64,12 +63,8 @@ Route::middleware('guest')->group(function () {
     Route::get('/reset-password/{token}', [PasswordResetController::class, 'showReset'])->name('password.reset');
     Route::post('/reset-password', [PasswordResetController::class, 'reset'])->name('password.update');
 });
-Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
-Route::middleware('auth')->group(function () {
-    Route::get('/account', [AccountController::class, 'index'])->name('account');
-    Route::post('/account', [AccountController::class, 'update']);
-});
+Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
 Route::middleware('auth')->group(function () {
     Route::get('/account', [AccountController::class, 'index'])->name('account');
@@ -135,15 +130,18 @@ Route::post('/product-images/{id}/delete', [AdminProductController::class, 'dest
 
 // গেটওয়ে কাস্টমারকে এই তিন ঠিকানায় ফেরত পাঠায়। এখানে সেশন আর CSRF চেক বন্ধ রাখি,
 // কারণ এটা অন্য সাইট থেকে আসে, আর সেশন চালু থাকলে কাস্টমারের লগইনের কুকি বদলে যেত।
-Route::withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, ValidateCsrfToken::class])
-    ->group(function () {
-        Route::post('/payment/success', [PaymentController::class, 'success']);
-        Route::post('/payment/fail', [PaymentController::class, 'fail']);
-        Route::post('/payment/cancel', [PaymentController::class, 'cancel']);
-    });
+Route::withoutMiddleware([
+    StartSession::class,
+    ShareErrorsFromSession::class,
+    ValidateCsrfToken::class,
+    PreventRequestForgery::class,
+])->group(function () {
+    Route::post('/payment/success', [PaymentController::class, 'success']);
+    Route::post('/payment/fail', [PaymentController::class, 'fail']);
+    Route::post('/payment/cancel', [PaymentController::class, 'cancel']);
+});
 
 // কোনো ঠিকানা না মিললে 404 দেখাবে (এতে লগইন অবস্থাও ঠিকমতো বোঝা যায়)
 Route::fallback(function () {
     abort(404);
 });
-
