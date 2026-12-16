@@ -32,9 +32,9 @@ class CheckoutController extends Controller
 
     public function store(Request $request, CartService $cart, AamarPay $ssl)
     {
-        if (count($cart->raw()) == 0) {
-            return redirect('/cart');
-        }
+        // if (count($cart->raw()) == 0) {
+        //     return redirect('/cart');
+        // }
 
         $data = $request->validate([
             'name' => 'required|string|max:120',
