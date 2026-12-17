@@ -29,7 +29,7 @@ A full-featured online shop built with **Laravel** and **MySQL**. It has a custo
 
 ## Tech stack
 
-- PHP 8.3, Laravel <version from php artisan --version>, MySQL
+- PHP 8.5, Laravel <version from php artisan --version>, MySQL
 - Blade templates, Bootstrap 5, vanilla JavaScript
 - PHPUnit tests
 
@@ -49,7 +49,7 @@ A full-featured online shop built with **Laravel** and **MySQL**. It has a custo
 
 ## Getting started
 
-Requirements: PHP 8.3, Composer, MySQL.
+Requirements: PHP 8.5, Composer, MySQL.
 
 ```bash
 git clone https://github.com/<your-username>/shopmate.git
